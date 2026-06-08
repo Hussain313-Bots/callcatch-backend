@@ -97,12 +97,25 @@ app.post('/vapi/create-agent', auth, async (req, res) => {
     };
     const voiceId = voiceMap[voice] || 'alloy';
 
+    // Model selection based on plan
+    const modelMap = {
+      'gemini-flash-2-0': { provider: 'google', model: 'gemini-2.0-flash' },
+      'gpt-4o-mini': { provider: 'openai', model: 'gpt-4o-mini' },
+      'gpt-4o': { provider: 'openai', model: 'gpt-4o' },
+    };
+    const selectedModel = modelMap[req.body.model] || modelMap['gpt-4o-mini'];
+
+    // Store plan info
+    user.plan = req.body.plan || 'pro';
+    user.minuteLimit = req.body.minuteLimit || 500;
+    user.minutesUsed = 0;
+
     const agentPayload = {
       name: `${businessName || user.businessName} Receptionist`,
       firstMessage: greeting || `Thank you for calling ${businessName || user.businessName}! How can I help you today?`,
       model: {
-        provider: 'openai',
-        model: 'gpt-4o-mini',
+        provider: selectedModel.provider,
+        model: selectedModel.model,
         messages: [
           {
             role: 'system',
